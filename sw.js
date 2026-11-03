@@ -1,4 +1,4 @@
-const CACHE = 'raya-brief-v12';
+const CACHE = 'raya-brief-v13';
 
 self.addEventListener('install', () => self.skipWaiting());
 

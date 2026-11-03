@@ -202,14 +202,14 @@ let betsMode = 'night';   // 'night' | 'findings'
 let findMode = 'open';    // 'open' (new+watching) | 'applied' | 'rejected' | 'all'
 
 // Visible build stamp — bump on each deploy. Keep aligned with the service-worker cache name in sw.js.
-const BUILD = 'v9.0 / 2026-10-28';
+const BUILD = 'v9.1 / 2026-11-03';
 
 // Dollars per logged unit when a row's notes don't carry a "$" amount (Novig fills do: "$25.00 order …").
 // Novig trader logs stake in 5-dollar units ($25 order = 5.0u), so 5 is the live default.
 const UNIT_DOLLARS = 25; // UNIT25_1030: 1u = one $25 order
 
 const BOOK_LBL = { novig:'Novig', draftkings:'DraftKings', fanduel:'FanDuel', hardrock:'Hard Rock', betmgm:'BetMGM', caesars:'Caesars', thescore:'theScore' };
-const RULE_LBL = { novig_nba_edge:'NBA Edge', novig_nfl_edge:'NFL Edge', novig_nfl_overs:'NFL ▲ Overs', novig_nhl_shots:'NHL Shots', novig_hr_shots:'NHL Shots (HR ref)',
+const RULE_LBL = { novig_nba_edge:'NBA Edge', novig_nfl_edge:'NFL Edge', novig_nfl_overs:'NFL ▲ Overs', novig_nhl_shots:'NHL Shots · other books (to paper 11/3)', novig_hr_shots:'NHL Shots (HR ref)',
                    edge_hr_shots:'NHL Shots · Hard Rock', nfl_overs:'NFL ▲ Overs', nfl_place:'NFL ✓ Place' };
 const ruleLbl = r => RULE_LBL[r] || String(r || '').replace(/_/g, ' ');
 const MKT_LBL = { player_assists:'AST', player_rebounds:'REB', player_points:'PTS', player_shots:'SOG', player_blocks:'BLK', receptions:'REC', receiving_yards:'REC YDS',
@@ -291,6 +291,22 @@ function ruleBoard(rows) {
       <span>${esc(ruleLbl(k))}</span><span style="white-space:nowrap">${t.w}&ndash;${t.l}${t.open ? ` <span style="color:var(--faint)">+${t.open} open</span>` : ''} &middot; <b style="color:${t.net >= 0 ? 'var(--over)' : 'var(--under)'}">${money(t.net)}</b></span></div>`; };
   return `<div class="bct-tile" style="margin-bottom:10px"><div class="bct-tbk">By rule &middot; all time</div>${keys.map(line).join('')}</div>`;
 }
+// PAPER_1103: tracks Brandon moved off real money keep running as paper in edge_flags. Shown separately; never part of any $ total above.
+const PAPER_TRACKS = [
+  { label: 'NHL Shots · DK/FD/MGM/CZR', since: '2026-11-03', sport: 'NHL', market: 'player_shots', notBooks: ['hardrock','novig','kalshi','prophetx','polymarket','polymarket_us'] },
+];
+async function paperBoard() {
+  const rows = [];
+  for (const t of PAPER_TRACKS) {
+    let q = sb.from('edge_flags').select('result,profit,book').eq('sport', t.sport).eq('market', t.market).in('result', ['win','loss']).gte('first_seen', t.since + 'T00:00:00Z').limit(2000);
+    const { data } = await q;
+    const d = (data || []).filter(r => !t.notBooks.includes(r.book));
+    const w = d.filter(r => r.result === 'win').length, l = d.length - w, u = d.reduce((a, r) => a + (+r.profit || 0), 0);
+    rows.push(`<div style="display:flex;justify-content:space-between;gap:8px;font-family:'JetBrains Mono',monospace;font-size:11px;padding:5px 0;border-top:1px solid var(--line)">
+      <span>${esc(t.label)} <span style="color:var(--faint)">since ${t.since.slice(5).replace('-','/')}</span></span><span style="white-space:nowrap">${w}&ndash;${l} &middot; <b style="color:${u >= 0 ? 'var(--over)' : 'var(--under)'}">${u >= 0 ? '+' : ''}${u.toFixed(1)}u</b></span></div>`);
+  }
+  return `<div class="bct-tile" style="margin-bottom:10px;opacity:.85"><div class="bct-tbk">PAPER &middot; not real money &middot; 1u at flag price</div>${rows.join('')}</div>`;
+}
 
 function shell(metaTitle, metaSub, body, footL, footR) {
   const subtabs = betsMode === 'findings' ? `<div class="subtabs">
@@ -339,6 +355,7 @@ async function render() {
     body += summaryTile('Last 7 nights', '', tally(week), false);
     body += summaryTile('All time', `since ${all.length ? new Date(all[all.length - 1].placed_at).toLocaleDateString('en-US', { month:'short', day:'numeric' }) : '--'}`, tally(all), false);
     body += ruleBoard(all);
+    try { body += await paperBoard(); } catch (e) { /* paper tile is optional */ }
     const hdr = t => `<div class="bct-tbk" style="padding:10px 4px 6px;letter-spacing:.08em">${t}</div>`;
     body += hdr(`LAST NIGHT'S BETS &middot; ${lastRows.length}`);
     body += lastRows.length ? lastRows.map(betRow).join('') : '<div class="bct-empty" style="padding:18px">No real-money bets last night.</div>';
