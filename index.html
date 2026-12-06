@@ -108,6 +108,9 @@
   .bct-foot{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:13px;border-top:2px solid var(--line);font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
   .bct-foot b{color:var(--acc-d);font-weight:600}
   .bct-foot a{color:var(--faint);text-decoration:none;cursor:pointer}
+  .pushbar{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--faint)}
+  .pushbar button{background:var(--acc);color:oklch(0.165 0.012 72);border:none;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+  .pushbar .on{color:var(--acc-d);font-weight:600}
   .bct-empty{color:var(--mute);text-align:center;padding:40px 20px;font-family:'Saira Condensed',sans-serif;text-transform:uppercase;letter-spacing:.08em}
   .wc-note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:11px;
     font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.65;color:var(--mute);letter-spacing:.01em}
@@ -202,7 +205,7 @@ let betsMode = 'night';   // 'night' | 'findings'
 let findMode = 'open';    // 'open' (new+watching) | 'applied' | 'rejected' | 'all'
 
 // Visible build stamp — bump on each deploy. Keep aligned with the service-worker cache name in sw.js.
-const BUILD = 'v9.1 / 2026-11-03';
+const BUILD = 'v9.2 / 2026-12-06';
 
 // Dollars per logged unit when a row's notes don't carry a "$" amount (Novig fills do: "$25.00 order …").
 // Novig trader logs stake in 5-dollar units ($25 order = 5.0u), so 5 is the live default.
@@ -330,12 +333,52 @@ function shell(metaTitle, metaSub, body, footL, footR) {
     </div>
     ${subtabs}
     <div class="bct-list" id="list">${body}</div>
+    <div class="pushbar" id="pushbar"></div>
     <div class="bct-foot"><span>${footL}${footL?' &middot; ':''}<b>${BUILD}</b></span>
       <span>${footR} &middot; <a id="signout">Sign out</a></span></div>
   </div>`;
   app.querySelectorAll('.subtab').forEach(t => t.onclick = () => { if (t.dataset.bets) { betsMode = t.dataset.bets; } else if (t.dataset.find) { findMode = t.dataset.find; } render(); });
   const so = document.getElementById('signout');
   if (so) so.onclick = async () => { await sb.auth.signOut(); route(); };
+  setupPush().catch(() => {});
+}
+
+// ── v9.2 (12/6): bet alerts. Web push for sportsbook NBA rebounds Under flags; tap opens the bet in the book's app. ──
+// Shown only in the Home-Screen app, only for Brandon's accounts. Subscriptions go to raya_push_subs (RLS: own rows).
+const PUSH_VAPID = 'BILTQ6Y_y3obPhZTTMJHhr4lu1XqPE_NaVsXybtGZ0AFZrsTEFW4nRXyMqyDHGeO8wUOpZWXrh9ospOBWsiP3iQ';
+const PUSH_USERS = ['05709945-0bfb-48f0-b185-78460993c20c', 'e38eac2d-3d50-4fbb-adc2-4412bc43f36d'];
+const isStandalone = () => window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function savePushSub(sub) {
+  const j = sub.toJSON();
+  return sb.from('raya_push_subs').upsert({ endpoint: j.endpoint, keys: j.keys, user_agent: navigator.userAgent.slice(0, 200) },
+                                          { onConflict: 'endpoint', ignoreDuplicates: true });
+}
+async function setupPush() {
+  const bar = document.getElementById('pushbar');
+  if (!bar || !isStandalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session || !PUSH_USERS.includes(session.user.id)) return;
+  const reg = await navigator.serviceWorker.ready;
+  const existing = await reg.pushManager.getSubscription();
+  if (existing && Notification.permission === 'granted') {
+    bar.innerHTML = '<span class="on">Bet alerts on</span>';
+    savePushSub(existing);          // make sure the server has it (no-op if already saved)
+    return;
+  }
+  bar.innerHTML = '<button id="pushon">Enable bet alerts</button><span id="pushmsg"></span>';
+  const msg = t => { const m = document.getElementById('pushmsg'); if (m) m.textContent = t; };
+  document.getElementById('pushon').onclick = async () => {
+    const perm = await Notification.requestPermission();   // first, straight from the tap (iOS requires it)
+    if (perm !== 'granted') { msg('Not allowed. Turn on in Settings > Notifications > Raya Brief.'); return; }
+    try {
+      const sub = (await reg.pushManager.getSubscription()) ||
+                  await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH_VAPID) });
+      const { error } = await savePushSub(sub);
+      if (error) { msg('Could not save: ' + error.message); return; }
+      bar.innerHTML = '<span class="on">Bet alerts on</span>';
+    } catch (e) { msg('Could not turn on: ' + (e && e.message || e)); }
+  };
 }
 
 async function render() {

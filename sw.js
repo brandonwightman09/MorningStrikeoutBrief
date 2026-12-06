@@ -1,4 +1,4 @@
-const CACHE = 'raya-brief-v13';
+const CACHE = 'raya-brief-v14';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -24,4 +24,21 @@ self.addEventListener('fetch', (e) => {
       throw err;
     }
   })());
+});
+
+// v14 (12/6/26): bet alerts. Payload from tools/raya_reb_push.py: {title, body, url, tag}.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Raya', {
+    body: d.body || '', tag: d.tag || undefined, icon: 'icon-192.png', badge: 'icon-192.png',
+    data: { url: d.url || './index.html' }
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.preventDefault();               // iOS Home-Screen quirk: without this, openWindow can be ignored
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './index.html';
+  e.waitUntil(self.clients.openWindow(url));
 });
