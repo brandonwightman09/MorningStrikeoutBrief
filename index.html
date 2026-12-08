@@ -114,6 +114,41 @@
   .bct-empty{color:var(--mute);text-align:center;padding:40px 20px;font-family:'Saira Condensed',sans-serif;text-transform:uppercase;letter-spacing:.08em}
   .wc-note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:11px;
     font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.65;color:var(--mute);letter-spacing:.01em}
+  /* ── v9.3 (12/7): Bet alerts tab ─────────────────────────── */
+  .al-board{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+  .al-board .bct-tile{margin:0;padding:12px 13px}
+  .al-big{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:30px;line-height:1}
+  .al-sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute);margin-top:5px;line-height:1.5}
+  .al-tbl{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:11.5px}
+  .al-tbl th{color:var(--faint);font-weight:600;text-align:right;padding:4px 3px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+  .al-tbl td{text-align:right;padding:6px 3px;border-top:1px solid var(--line);white-space:nowrap}
+  .al-tbl th:first-child,.al-tbl td:first-child{text-align:left}
+  .al-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px 16px;border-left:5px solid var(--under)}
+  .al-card.placed{border-color:var(--over);border-left-color:var(--over)}
+  .al-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .al-player{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:30px;line-height:1;text-transform:uppercase}
+  .al-ago{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute);white-space:nowrap}
+  .al-bet{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:27px;color:var(--under);text-transform:uppercase;margin-top:6px;line-height:1.05}
+  .al-book{font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:22px;margin-top:4px}
+  .al-book b{color:var(--acc);margin-left:8px}
+  .al-meta{font-size:16px;color:var(--mute);margin-top:5px}
+  .al-res{display:inline-block;margin-top:8px;font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:18px;letter-spacing:.04em}
+  .al-open{display:block;margin-top:13px;text-align:center;background:var(--acc);color:oklch(0.165 0.012 72);border-radius:12px;padding:17px 10px;
+    font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:22px;letter-spacing:.05em;text-transform:uppercase;text-decoration:none}
+  .al-hint{font-size:13.5px;color:var(--mute);margin-top:7px;line-height:1.4;text-align:center}
+  .al-hint a{color:var(--acc-d)}
+  .al-mark{display:flex;gap:9px;margin-top:12px;align-items:stretch}
+  .al-mark button{flex:1;background:transparent;border:2px solid var(--line);border-radius:12px;padding:13px 8px;color:var(--mute);
+    font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:19px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+  .al-mark button.on{border-color:var(--over);color:var(--over);background:color-mix(in oklch,var(--over) 12%,transparent)}
+  .al-mark input{width:110px;background:var(--tile);border:2px solid var(--line);border-radius:12px;padding:10px;color:var(--ink);font-size:18px;font-family:inherit;text-align:center}
+  .al-mark input:disabled{opacity:.35}
+  .al-saved{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute);margin-top:6px;min-height:14px}
+  details.al-day{background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  details.al-day summary{cursor:pointer;font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+  details.al-day[open] summary{margin-bottom:10px}
+  details.al-day .al-card{margin-bottom:10px}
+  .al-h{font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:12px 2px 4px}
   .loading{text-align:center;padding:60px 20px;color:var(--mute);font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 </style>
 </head>
@@ -205,7 +240,7 @@ let betsMode = 'night';   // 'night' | 'findings'
 let findMode = 'open';    // 'open' (new+watching) | 'applied' | 'rejected' | 'all'
 
 // Visible build stamp — bump on each deploy. Keep aligned with the service-worker cache name in sw.js.
-const BUILD = 'v9.2 / 2026-12-06';
+const BUILD = 'v9.3 / 2026-12-07';
 
 // Dollars per logged unit when a row's notes don't carry a "$" amount (Novig fills do: "$25.00 order …").
 // Novig trader logs stake in 5-dollar units ($25 order = 5.0u), so 5 is the live default.
@@ -325,19 +360,21 @@ function shell(metaTitle, metaSub, body, footL, footR) {
       <div class="bct-meta"><b>${metaTitle}</b><span>${metaSub}</span></div>
     </div>
     <div class="tabs">
-      <div class="tab on" data-view="bets" style="flex:1 1 100%">Bets</div>
+      ${isBrandon ? `<div class="tab ${topView==='alerts'?'on':''}" data-view="alerts" style="flex:1 1 calc(50% - 4px);font-size:17px;padding:12px">Bet alerts</div>` : ''}
+      <div class="tab ${topView==='bets'?'on':''}" data-view="bets" style="flex:1 1 ${isBrandon ? 'calc(50% - 4px);font-size:17px;padding:12px' : '100%'}">Bets</div>
     </div>
-    <div class="subtabs">
+    ${topView === 'bets' ? `<div class="subtabs">
       <div class="subtab ${betsMode==='night'?'on':''}" data-bets="night" style="font-size:12px;padding:9px">Last Night</div>
       <div class="subtab ${betsMode==='findings'?'on':''}" data-bets="findings" style="font-size:12px;padding:9px">Findings</div>
     </div>
-    ${subtabs}
+    ${subtabs}` : ''}
     <div class="bct-list" id="list">${body}</div>
     <div class="pushbar" id="pushbar"></div>
     <div class="bct-foot"><span>${footL}${footL?' &middot; ':''}<b>${BUILD}</b></span>
       <span>${footR} &middot; <a id="signout">Sign out</a></span></div>
   </div>`;
   app.querySelectorAll('.subtab').forEach(t => t.onclick = () => { if (t.dataset.bets) { betsMode = t.dataset.bets; } else if (t.dataset.find) { findMode = t.dataset.find; } render(); });
+  app.querySelectorAll('.tab[data-view]').forEach(t => t.onclick = () => { topView = t.dataset.view; try { localStorage.setItem('raya_top_view', topView); } catch (_) {} render(); });
   const so = document.getElementById('signout');
   if (so) so.onclick = async () => { await sb.auth.signOut(); route(); };
   setupPush().catch(() => {});
@@ -381,8 +418,147 @@ async function setupPush() {
   };
 }
 
+// ── v9.3 (12/7): "Bet alerts" tab. Every real rebounds alert (raya_push_alerts_v = raya_push_log status 'sent' + its
+// Edge flag result), newest first, with the same link the push used, an "I bet this" mark + optional stake (stored on
+// raya_push_log.placed / stake; RLS: Brandon's two accounts only), and a FRESH scoreboard counting alerts from 12/7/2026 on.
+// Grades: edge_flags.result (tools/raya_edge_grade.py, 5:15 + 12:15 ET), at the price in the alert. Nothing historical changes.
+let topView = (() => { try { return localStorage.getItem('raya_top_view') || 'alerts'; } catch (_) { return 'alerts'; } })();
+let isBrandon = false;
+const ALERT_SINCE = '2026-12-07';           // fresh scoreboard start (first day of live alerts)
+const ALERT_DOLLARS = 25;                   // $ per alert when no stake is entered
+const AL_BOOK = { draftkings: 'DraftKings', fanduel: 'FanDuel', betmgm: 'BetMGM', hardrock: 'Hard Rock' };
+const etDay = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });   // YYYY-MM-DD in ET
+const etTime = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+const dayLabel = s => new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+function ago(d) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60); if (h < 24) return h + 'h ' + (m % 60) + 'm ago';
+  return Math.floor(h / 24) + 'd ago';
+}
+const lineNum = r => String(r.line || '').replace(/^\s*under\s*/i, '');
+const sgn = (x, d = 2) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(d);
+const usd0 = x => Math.round(x) === 0 ? '$0' : (x > 0 ? '+$' : '−$') + Math.abs(Math.round(x));
+const unitsFor = r => (r.units == null ? null : +r.units);
+function alTally(rows, useStake) {
+  const t = { n: rows.length, w: 0, l: 0, p: 0, open: 0, units: 0, usd: 0, risk: 0 };
+  rows.forEach(r => {
+    const u = unitsFor(r), stake = useStake && +r.stake > 0 ? +r.stake : ALERT_DOLLARS;
+    if (r.result === 'win') t.w++; else if (r.result === 'loss') t.l++; else if (r.result === 'push' || r.result === 'void') t.p++; else t.open++;
+    if (u != null) { t.units += u; t.usd += u * stake; if (r.result === 'win' || r.result === 'loss') t.risk += stake; }
+  });
+  return t;
+}
+function alBoardTile(title, t, note) {
+  const col = t.usd >= 0 ? 'var(--over)' : 'var(--under)';
+  return `<div class="bct-tile"><div class="bct-tbk" style="margin-bottom:7px">${title}</div>
+    <div class="al-big">${t.w}&ndash;${t.l}${t.p ? `<small style="font-size:14px;color:var(--mute)"> ${t.p}P</small>` : ''}</div>
+    <div class="al-big" style="font-size:24px;margin-top:4px;color:${t.w + t.l ? col : 'var(--mute)'}">${t.w + t.l ? usd0(t.usd) : '--'}</div>
+    <div class="al-sub">${sgn(t.units)}u &middot; ${t.n} alert${t.n === 1 ? '' : 's'}${t.open ? ` &middot; ${t.open} open` : ''}<br>${note}</div></div>`;
+}
+function alSplitTable(title, keyFn, labelFn, all, mine) {
+  const keys = [...new Set(all.map(keyFn))];
+  if (!keys.length) return '';
+  const cell = t => t.n ? `${t.w}&ndash;${t.l}${t.open ? `<span style="color:var(--faint)"> +${t.open}</span>` : ''} <b style="color:${t.usd >= 0 ? 'var(--over)' : 'var(--under)'}">${t.w + t.l ? usd0(t.usd) : ''}</b>` : '<span style="color:var(--faint)">&ndash;</span>';
+  const rows = keys.map(k => `<tr><td>${esc(labelFn(k))}</td><td>${cell(alTally(all.filter(r => keyFn(r) === k), false))}</td><td>${cell(alTally(mine.filter(r => keyFn(r) === k), true))}</td></tr>`).join('');
+  return `<div class="bct-tile" style="margin-bottom:10px"><div class="bct-tbk" style="margin-bottom:4px">${title}</div>
+    <table class="al-tbl"><tr><th></th><th>Every alert</th><th>I bet</th></tr>${rows}</table></div>`;
+}
+function linkHelp(r) {
+  const k = r.link_kind || '';
+  const bet = `${esc(r.player)} UNDER ${esc(lineNum(r))} rebounds`;
+  if (k === 'betslip') {
+    let extra = '';
+    if (r.book === 'hardrock') { try { const w = new URL(r.link).searchParams.get('af_web_dp'); if (w) extra = ` &middot; <a href="${esc(w)}" target="_blank" rel="noopener">open in browser instead</a>`; } catch (_) {} }
+    return `Opens the bet slip with this bet. Check it says ${bet}.${extra}`;
+  }
+  if (k === 'betslip_unproven') return `Opens the game; the bet may already be on the slip. If not, find <b>${bet}</b> (BetMGM may only show "X+ rebounds" in Virginia).`;
+  if (k === 'props_page') return `Opens the player rebounds list. Find <b>${bet}</b>.`;
+  return `Opens the game page only. Find <b>${bet}</b>.`;
+}
+function alertCard(r) {
+  const bookName = AL_BOOK[r.book] || r.book || '';
+  const res = r.result ? `<div class="al-res" style="color:${r.result === 'win' ? 'var(--over)' : r.result === 'loss' ? 'var(--under)' : 'var(--mute)'}">${esc(r.result.toUpperCase())}${r.actual != null ? ` &middot; had ${esc(String(r.actual))}` : ''}${r.units != null && (r.result === 'win' || r.result === 'loss') ? ` &middot; ${sgn(+r.units)}u` : ''}</div>` : '';
+  return `<div class="al-card ${r.placed ? 'placed' : ''}" data-alert="${r.id}">
+    <div class="al-top"><div class="al-player">${esc(r.player)}</div><div class="al-ago">${ago(r.sent_at)}</div></div>
+    <div class="al-bet">Under ${esc(lineNum(r))} rebounds</div>
+    <div class="al-book">${esc(bookName)}<b>${fmtOdds(r.price)}</b></div>
+    <div class="al-meta">${esc(r.matchup || '')}${r.event_start ? ` &middot; tip ${etTime(r.event_start)} ET` : ''} &middot; sent ${etTime(r.sent_at)}</div>
+    ${res}
+    ${r.link ? `<a class="al-open" href="${esc(r.link)}" target="_blank" rel="noopener">Open in ${esc(bookName)}</a>` : ''}
+    <div class="al-hint">${linkHelp(r)}</div>
+    <div class="al-mark">
+      <button data-place="${r.id}" class="${r.placed ? 'on' : ''}">${r.placed ? '&#10003; I bet this' : 'I bet this'}</button>
+      <input data-stake="${r.id}" type="number" inputmode="decimal" min="1" step="1" placeholder="$${ALERT_DOLLARS}" value="${r.stake != null ? esc(String(+r.stake)) : ''}" ${r.placed ? '' : 'disabled'} aria-label="Stake in dollars">
+    </div>
+    <div class="al-saved" id="alsaved-${r.id}">${r.placed && r.placed_at ? 'Marked ' + etTime(r.placed_at) + ' ET' + (r.stake != null ? ' &middot; $' + esc(String(+r.stake)) : ' &middot; counted at $' + ALERT_DOLLARS) : ''}</div>
+  </div>`;
+}
+async function renderAlerts() {
+  let { data, error } = await sb.from('raya_push_alerts_v').select('*').order('sent_at', { ascending: false }).limit(3000);
+  let setupNote = '';
+  if (error) {   // database update not applied yet: fall back to the plain log, without grades or marks
+    const r2 = await sb.from('raya_push_log').select('id,sent_at,flag_id,player,line,book,price,link,link_kind,matchup,event_start,status').eq('status', 'sent').order('sent_at', { ascending: false }).limit(3000);
+    if (r2.error) return shell('Bet alerts', '', `<div class="bct-empty">Couldn't load alerts.<br>${esc(error.message)}</div>`, '', '');
+    data = r2.data; setupNote = `<div class="wc-note">Marking bets and the scoreboard switch on once the database update (raya_push_log_1207.sql) is applied.</div>`;
+  }
+  const all = (data || []).filter(r => r.status == null || r.status === 'sent');
+  const since = all.filter(r => etDay(r.sent_at) >= ALERT_SINCE);
+  const mine = since.filter(r => r.placed);
+  const today = etDay(new Date());
+  let body = setupNote;
+  body += `<div class="al-board">${alBoardTile('Every alert', alTally(since, false), `as if $${ALERT_DOLLARS} each at the alert price`)}${alBoardTile('Ones I bet', alTally(mine, true), `your stake, else $${ALERT_DOLLARS}`)}</div>`;
+  body += alSplitTable('By book &middot; since 12/7', r => r.book, k => AL_BOOK[k] || k, since, mine);
+  body += alSplitTable('By day', r => etDay(r.sent_at), k => dayLabel(k), since, mine);
+  const todays = all.filter(r => etDay(r.sent_at) === today);
+  body += `<div class="al-h">Today &middot; ${dayLabel(today)} &middot; ${todays.length} alert${todays.length === 1 ? '' : 's'}</div>`;
+  body += todays.length ? todays.map(alertCard).join('') : '<div class="bct-empty" style="padding:18px">No alerts yet today. They come between noon and midnight ET.</div>';
+  const days = [...new Set(all.filter(r => etDay(r.sent_at) < today).map(r => etDay(r.sent_at)))];
+  if (days.length) body += `<div class="al-h">Earlier</div>` + days.map(d => {
+    const rows = all.filter(r => etDay(r.sent_at) === d), t = alTally(rows, false);
+    return `<details class="al-day"><summary>${dayLabel(d)} &middot; ${rows.length} alert${rows.length === 1 ? '' : 's'} &middot; ${t.w}&ndash;${t.l}${t.open ? ` (${t.open} open)` : ''}</summary>${rows.map(alertCard).join('')}</details>`;
+  }).join('');
+  shell('Bet alerts', 'NBA rebounds Unders &middot; since 12/7', body, `${since.length} alerts`, `Bet <b>${mine.length}</b>`);
+  wireAlertMarks(!setupNote);
+}
+function wireAlertMarks(enabled) {
+  const say = (id, t) => { const el = document.getElementById('alsaved-' + id); if (el) el.textContent = t; };
+  app.querySelectorAll('[data-place]').forEach(b => {
+    if (!enabled) { b.disabled = true; return; }
+    b.onclick = async () => {
+      const id = +b.dataset.place, on = !b.classList.contains('on');
+      const inp = app.querySelector(`[data-stake="${id}"]`);
+      b.classList.toggle('on', on); b.innerHTML = on ? '&#10003; I bet this' : 'I bet this';
+      b.closest('.al-card').classList.toggle('placed', on);
+      if (inp) { inp.disabled = !on; if (!on) inp.value = ''; }
+      say(id, 'Saving…');
+      const { data, error } = await sb.from('raya_push_log').update({ placed: on }).eq('id', id).select('placed,placed_at,stake');
+      if (error || !data || !data.length) {
+        b.classList.toggle('on', !on); b.innerHTML = !on ? '&#10003; I bet this' : 'I bet this';
+        b.closest('.al-card').classList.toggle('placed', !on); if (inp) inp.disabled = on;
+        say(id, 'Not saved: ' + (error ? error.message : 'no access')); return;
+      }
+      say(id, data[0].placed ? 'Saved · marked ' + etTime(data[0].placed_at) + ' ET · counted at $' + ALERT_DOLLARS + ' unless you enter a stake' : 'Saved · not bet');
+    };
+  });
+  app.querySelectorAll('[data-stake]').forEach(inp => {
+    if (!enabled) { inp.disabled = true; return; }
+    inp.onchange = async () => {
+      const id = +inp.dataset.stake, v = inp.value.trim() === '' ? null : Math.round(+inp.value * 100) / 100;
+      if (v != null && !(v > 0 && v <= 100000)) { say(id, 'Enter a dollar amount'); return; }
+      say(id, 'Saving…');
+      const { data, error } = await sb.from('raya_push_log').update({ stake: v }).eq('id', id).select('stake');
+      say(id, error || !data || !data.length ? 'Not saved: ' + (error ? error.message : 'no access') : (v == null ? 'Saved · counted at $' + ALERT_DOLLARS : 'Saved · $' + v));
+    };
+  });
+}
+
 async function render() {
   app.innerHTML = `<div class="loading">Loading…</div>`;
+  const { data: { session: _s } } = await sb.auth.getSession();
+  isBrandon = !!(_s && PUSH_USERS.includes(_s.user.id));
+  if (topView === 'alerts' && isBrandon) return renderAlerts();
+  if (topView === 'alerts') topView = 'bets';
   if (betsMode === 'night') {
     // Real money only: confirmed rows (Novig trader fills + anything Brandon confirmed by hand). Auto-logged push rows are unconfirmed and stay out.
     const { data, error } = await sb.from('raya_bets').select('*').eq('confirmed', true).neq('rule', 'test_button').order('placed_at', { ascending: false }).limit(1000);

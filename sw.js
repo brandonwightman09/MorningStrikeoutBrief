@@ -1,4 +1,4 @@
-const CACHE = 'raya-brief-v14';
+const CACHE = 'raya-brief-v15';   // v9.3 (12/7): Bet alerts tab
 
 self.addEventListener('install', () => self.skipWaiting());
 
