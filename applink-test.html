@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#16140f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Link Test">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Raya — app link test</title>
+<!-- TEST PAGE ONLY (12/10/2026). Not linked from alerts or from the Brief. Built by Claude Code for Brandon.
+     Purpose: find which link form opens each sportsbook's iPhone APP on the bet, from a home-screen web app.
+     Selections are real alerts from raya_push_log (Supabase) sent 12/10 ~4:46 PM ET; they expire at tip-off. -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#16140f;color:#efe9dc;font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 14px 60px}
+  h1{font-size:22px;margin-bottom:6px}
+  h2{font-size:20px;margin:26px 0 4px;padding-top:12px;border-top:1px solid #3a352b}
+  .sel{color:#bdb39f;font-size:14px;margin-bottom:10px}
+  .box{background:#211e17;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:15px}
+  .box ol,.box ul{padding-left:20px}.box li{margin:4px 0}
+  .warn{background:#5a2a14}.ok{background:#1f3a22}
+  .btn{display:block;width:100%;text-align:left;text-decoration:none;color:#16140f;background:#e8c46a;border:0;border-radius:14px;
+       padding:16px 16px;margin:10px 0 2px;font:700 18px/1.25 -apple-system,system-ui,sans-serif}
+  .btn small{display:block;font-weight:500;font-size:13px;color:#3b3220;margin-top:4px}
+  .btn.b{background:#8fc1e8}.btn.c{background:#c9c1b0}.btn.d{background:#b9e08f}.btn.e{background:#e8a0c8}
+  .note{font-size:12px;color:#9c937f;margin:0 4px 6px}
+  .stamp{font-size:12px;color:#7fd08a;margin:0 4px 4px}
+  code{font-size:11px;word-break:break-all;color:#cfc6b3}
+</style>
+</head>
+<body>
+<h1>Sportsbook app-link test</h1>
+<div id="mode" class="box">Checking how this page was opened…</div>
+
+<div class="box">
+  <b>What to do</b>
+  <ol>
+    <li>Open this page <b>from its own Home Screen icon</b> (box above must be green). In Safari: Share → Add to Home Screen → Add, then open the new "Link Test" icon.</li>
+    <li>Tap each button below, one at a time. After each tap, come back to this page (swipe up / app switcher).</li>
+    <li>For every button, write down its code (e.g. <b>DK1</b>) and one letter:<br>
+      <b>A</b> = the book's APP opened with the bet on the slip<br>
+      <b>B</b> = the APP opened, but not on the bet<br>
+      <b>C</b> = a website / browser view opened (not the app)<br>
+      <b>D</b> = nothing happened, or an error / "cannot open" message</li>
+    <li>For DK3, FD3, MGM3 and HR3 also try a <b>long-press</b> (press and hold): if the menu says "Open in DraftKings" (or FanDuel, etc.), tap it and report that too, e.g. "DK3 long-press A".</li>
+    <li>Do not place any bet. If the slip shows a bet, just back out.</li>
+  </ol>
+  The "notification" buttons (DK5, FD5, MGM5, HR5) show a notification on this phone only (nothing is sent from the server). Tap the notification when it appears; that is exactly what a real Raya alert does. The first time, iPhone will ask to allow notifications for this test icon.
+</div>
+<div class="box warn">These bets are tonight's real alerts and stop working once the games start (MIN @ SAC 10:00 PM ET, HOU @ LAC 10:30 PM ET). Test before then.</div>
+
+<div id="books"></div>
+
+<script>
+const BOOKS = [
+  { key:'DK', name:'DraftKings', sel:'Bones Hyland Under 2.5 rebounds, -115 (MIN @ SAC). Alert #40.',
+    current:'https://sportsbook.draftkings.com/event/35162756?outcomes=0QA396675766%232400000582_13L42648Q1-9439206Q20',
+    tries:[
+      ['DK1','Open DraftKings app with the bet (app code)','dksb://sb/addbet/0QA396675766%232400000582_13L42648Q1-9439206Q20','link','GUESS: "dksb://" is DraftKings\' app code; the "addbet" path is copied from a public betting project, not confirmed by DraftKings.'],
+      ['DK2','Open DraftKings app on the game (app code)','dksb://sb/event/35162756','link','GUESS: same app code, game page path. If this opens the app but DK1 does not, the game path works.'],
+      ['DK3','Current Raya link (opens in new view)','CURRENT','blank','What the Bet alerts tab does now. Apple\'s file confirms the DraftKings app claims this link.'],
+      ['DK4','Current Raya link (same screen)','CURRENT','location','Same link, but the page itself jumps to it instead of opening a new view.'],
+      ['DK5','Current Raya link as a notification','CURRENT','notify','Shows a notification; tap it. Same path a real alert takes.'],
+    ]},
+  { key:'FD', name:'FanDuel', sel:'Bones Hyland Under 2.5 rebounds, -112 (MIN @ SAC). Alert #41.',
+    current:'https://sportsbook.fanduel.com/addToBetslip?marketId[0]=751.202065407&selectionId[0]=41630057',
+    tries:[
+      ['FD1','Open FanDuel app with the bet (app code)','fanduelsportsbook://addToBetslip?marketId[0]=751.202065407&selectionId[0]=41630057','link','GUESS: FanDuel does not publish its app code. "fanduelsportsbook://" is a guess; D (nothing happens) means wrong code.'],
+      ['FD2','Open FanDuel app only (app code)','fanduelsportsbook://','link','GUESS: same app code, no bet. If FD1 and FD2 both do nothing, the code is wrong.'],
+      ['FD3','Current Raya link (opens in new view)','CURRENT','blank','What the Bet alerts tab does now. Apple\'s file confirms the FanDuel app claims this link.'],
+      ['FD4','Current Raya link (same screen)','CURRENT','location','Same link, the page itself jumps to it.'],
+      ['FD5','Current Raya link as a notification','CURRENT','notify','Shows a notification; tap it. Same path a real alert takes.'],
+    ]},
+  { key:'MGM', name:'BetMGM', sel:'Rui Hachimura Under 4.5 rebounds, +115 (HOU @ LAC). Alert #43.',
+    current:'https://sports.va.betmgm.com/en/sports/events/6:52229?options=6:52229-4961499-8354374',
+    tries:[
+      ['MGM1','BetMGM "app path" link with the bet','https://sports.va.betmgm.com/en/sportsapp/sports/events/6:52229?options=6:52229-4961499-8354374','blank','Apple\'s file confirms the BetMGM app claims links containing "/sportsapp/" (Raya\'s current link does not have it). Whether it lands on the bet is a guess.'],
+      ['MGM2','BetMGM "app path" link, same screen','https://sports.va.betmgm.com/en/sportsapp/sports/events/6:52229?options=6:52229-4961499-8354374','location','Same as MGM1, the page itself jumps to it.'],
+      ['MGM3','Current Raya link (opens in new view)','CURRENT','blank','What the Bet alerts tab does now. Apple\'s file shows the app does NOT claim this link, so expect C (website).'],
+      ['MGM4','BetMGM app only (BetMGM\'s own app-link service)','https://betmgm.onelink.me/kYxq/','blank','No bet. May open the app, or may open the App Store instead (report which).'],
+      ['MGM5','"App path" link as a notification','https://sports.va.betmgm.com/en/sportsapp/sports/events/6:52229?options=6:52229-4961499-8354374','notify','Shows a notification; tap it. Same path a real alert takes.'],
+    ]},
+  { key:'HR', name:'Hard Rock', sel:'Bones Hyland Under 2.5 rebounds, -115 (MIN @ SAC). Alert #42.',
+    current:'https://hrbs.onelink.me/vTTH/?af_web_dp=https%3A%2F%2Fapp.hardrock.bet%2F%3Fdeeplink%3Dbetslip-752416475630928286&af_xp=custom&deep_link_value=hardrock%3A%2F%2Fbetslip%2F752416475630928286',
+    tries:[
+      ['HR1','Open Hard Rock app with the bet (app code)','hardrock://betslip/752416475630928286','link','Likely: this app code is the one inside Hard Rock\'s own app links (as BettingPros uses them). Not yet tried on your phone.'],
+      ['HR2','Open Hard Rock app only (app code)','hardrock://','link','Same app code, no bet.'],
+      ['HR3','Current Raya link (opens in new view)','CURRENT','blank','What the Bet alerts tab does now (since 12/7). Apple\'s file confirms the Hard Rock app claims this link.'],
+      ['HR4','Current Raya link (same screen)','CURRENT','location','Same link, the page itself jumps to it.'],
+      ['HR5','Current Raya link as a notification','CURRENT','notify','Shows a notification; tap it. Same path a real alert takes.'],
+    ]},
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const mode = document.getElementById('mode');
+mode.className = 'box ' + (standalone ? 'ok' : 'warn');
+mode.innerHTML = standalone
+  ? '✅ Opened from a Home Screen icon. Results here match the Raya Brief app.'
+  : '⚠️ This is a normal browser tab, NOT a Home Screen app. Results will not match the Brief. Tap Share → Add to Home Screen → Add, then open "Link Test" from your Home Screen. (Testing here in Safari too is fine as a bonus; say "Safari" when you report those.)';
+
+// Remember whether the page was left right after a tap (a hint that something else opened).
+let lastTap = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && lastTap && Date.now() - lastTap.t < 4000) {
+    localStorage.setItem('applink_' + lastTap.code, new Date().toLocaleTimeString());
+    lastTap = null;
+  }
+  if (!document.hidden) render();
+});
+
+async function notify(code, title, url) {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) { alert('Notifications are only available when this page is opened from its Home Screen icon.'); return; }
+  let p = Notification.permission;
+  if (p !== 'granted') p = await Notification.requestPermission();
+  if (p !== 'granted') { alert('Notifications not allowed for this icon, so ' + code + ' cannot run. Report "' + code + ' D (not allowed)".'); return; }
+  const reg = await navigator.serviceWorker.register('sw.js');   // the Brief's own service worker (same tap handler as real alerts)
+  await navigator.serviceWorker.ready;
+  await reg.showNotification('TEST ' + code + ': ' + title, { body: 'Tap this to run test ' + code + '. No bet is placed.', tag: 'applink-' + code, icon: 'icon-192.png', data: { url } });
+}
+
+function go(i, j) {
+  const b = BOOKS[i], t = b.tries[j], code = t[0], url = t[2] === 'CURRENT' ? b.current : t[2], how = t[3];
+  lastTap = { code, t: Date.now() };
+  if (how === 'notify') { notify(code, b.name, url); return false; }
+  if (how === 'location') { window.location.href = url; return false; }
+  return true;   // 'link' and 'blank': let the real link tap happen (user tap matters to iOS)
+}
+
+function render() {
+  document.getElementById('books').innerHTML = BOOKS.map((b, i) => `
+    <h2>${esc(b.name)}</h2><div class="sel">Bet used: ${esc(b.sel)}</div>
+    ${b.tries.map((t, j) => {
+      const url = t[2] === 'CURRENT' ? b.current : t[2];
+      const cls = ['','b','c','d','e'][j] || '';
+      const tgt = t[3] === 'blank' ? ' target="_blank" rel="noopener"' : '';
+      const href = (t[3] === 'link' || t[3] === 'blank') ? esc(url) : '#';
+      const seen = localStorage.getItem('applink_' + t[0]);
+      return `<a class="btn ${cls}" href="${href}"${tgt} onclick="return go(${i},${j})">${esc(t[0])}: ${esc(t[1])}<small>${esc(t[4])}</small></a>
+        ${seen ? `<div class="stamp">Last tapped and left this page at ${esc(seen)} (an app or a web view opened; your letter is what counts)</div>` : ''}
+        <div class="note"><code>${esc(url)}</code></div>`;
+    }).join('')}`).join('');
+}
+render();
+</script>
+</body>
+</html>
