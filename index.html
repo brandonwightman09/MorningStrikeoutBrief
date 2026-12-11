@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16140f">
-<title>Raya — Brief</title>
+<title>Raya — Book</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Raya Brief">
+<meta name="apple-mobile-web-app-title" content="Raya Book">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Saira+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
   *{box-sizing:border-box;margin:0;padding:0}
@@ -197,7 +197,7 @@ function authScreen(msg, cls) {
   app.innerHTML = `
     <div class="auth">
       <div class="mark">Raya</div>
-      <div class="tag">Daily Brief</div>
+      <div class="tag">Book</div>
       <p id="sub">Sign in with your username and password.</p>
       <input id="user" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="username" />
       <input id="pass" type="password" autocomplete="current-password" placeholder="password" />
@@ -245,7 +245,7 @@ let betsMode = 'night';   // 'night' | 'findings'
 let findMode = 'open';    // 'open' (new+watching) | 'applied' | 'rejected' | 'all'
 
 // Visible build stamp — bump on each deploy. Keep aligned with the service-worker cache name in sw.js.
-const BUILD = 'v9.4 / 2026-12-11';
+const BUILD = 'v9.5 / 2026-12-11';
 
 // Dollars per logged unit when a row's notes don't carry a "$" amount (Novig fills do: "$25.00 order …").
 // Novig trader logs stake in 5-dollar units ($25 order = 5.0u), so 5 is the live default.
@@ -412,7 +412,7 @@ async function setupPush() {
   const msg = t => { const m = document.getElementById('pushmsg'); if (m) m.textContent = t; };
   document.getElementById('pushon').onclick = async () => {
     const perm = await Notification.requestPermission();   // first, straight from the tap (iOS requires it)
-    if (perm !== 'granted') { msg('Not allowed. Turn on in Settings > Notifications > Raya Brief.'); return; }
+    if (perm !== 'granted') { msg('Not allowed. Turn on in Settings > Notifications > Raya Book (or Raya Brief on an older install).'); return; }
     try {
       const sub = (await reg.pushManager.getSubscription()) ||
                   await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH_VAPID) });

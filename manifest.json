@@ -1,6 +1,6 @@
 {
-  "name": "Raya — Strikeout Brief",
-  "short_name": "Raya Brief",
+  "name": "Raya Book",
+  "short_name": "Raya Book",
   "description": "Daily MLB pitcher strikeout brief",
   "start_url": "./index.html",
   "scope": "./",
