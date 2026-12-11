@@ -1,4 +1,4 @@
-const CACHE = 'raya-brief-v15';   // v9.3 (12/7): Bet alerts tab
+const CACHE = 'raya-brief-v16';   // v9.4 (12/11): one alert per bet, backups on the card (v15: Bet alerts tab)
 
 self.addEventListener('install', () => self.skipWaiting());
 

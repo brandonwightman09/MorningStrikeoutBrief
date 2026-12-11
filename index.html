@@ -137,6 +137,11 @@
     font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:22px;letter-spacing:.05em;text-transform:uppercase;text-decoration:none}
   .al-hint{font-size:13.5px;color:var(--mute);margin-top:7px;line-height:1.4;text-align:center}
   .al-hint a{color:var(--acc-d)}
+  /* v9.4 (12/11): backups for the same bet at his other books */
+  .al-also{margin-top:11px;font-size:15px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+  .al-also a{border:2px solid var(--line);border-radius:10px;padding:8px 11px;color:var(--ink);text-decoration:none;
+    font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:18px;white-space:nowrap}
+  .al-also a b{color:var(--acc);margin-left:5px}
   .al-mark{display:flex;gap:9px;margin-top:12px;align-items:stretch}
   .al-mark button{flex:1;background:transparent;border:2px solid var(--line);border-radius:12px;padding:13px 8px;color:var(--mute);
     font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:19px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
@@ -240,7 +245,7 @@ let betsMode = 'night';   // 'night' | 'findings'
 let findMode = 'open';    // 'open' (new+watching) | 'applied' | 'rejected' | 'all'
 
 // Visible build stamp — bump on each deploy. Keep aligned with the service-worker cache name in sw.js.
-const BUILD = 'v9.3 / 2026-12-07';
+const BUILD = 'v9.4 / 2026-12-11';
 
 // Dollars per logged unit when a row's notes don't carry a "$" amount (Novig fills do: "$25.00 order …").
 // Novig trader logs stake in 5-dollar units ($25 order = 5.0u), so 5 is the live default.
@@ -476,6 +481,20 @@ function linkHelp(r) {
   if (k === 'props_page') return `Opens the player rebounds list. Find <b>${bet}</b>.`;
   return `Opens the game page only. Find <b>${bet}</b>.`;
 }
+// v9.4 (12/11): one alert per bet. Other books flagging the same bet (same run, or later and not better) are kept in
+// raya_push_log.other_books [{book, line, price, link, link_kind}] and shown here, each one tappable.
+function alsoAt(r) {
+  const list = Array.isArray(r.other_books) ? r.other_books : [];
+  if (!list.length) return '';
+  const main = parseFloat(lineNum(r));
+  const chips = list.map(b => {
+    const name = esc(AL_BOOK[b.book] || b.book || '');
+    const ln = b.line != null && +b.line !== main ? ` U${esc(fmtLine(b.line))}` : '';
+    const label = `${name}${ln}<b>${esc(fmtOdds(b.price))}</b>`;
+    return b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">${label}</a>` : `<span>${label}</span>`;
+  }).join('');
+  return `<div class="al-also"><span>Also at:</span>${chips}</div>`;
+}
 function alertCard(r) {
   const bookName = AL_BOOK[r.book] || r.book || '';
   const res = r.result ? `<div class="al-res" style="color:${r.result === 'win' ? 'var(--over)' : r.result === 'loss' ? 'var(--under)' : 'var(--mute)'}">${esc(r.result.toUpperCase())}${r.actual != null ? ` &middot; had ${esc(String(r.actual))}` : ''}${r.units != null && (r.result === 'win' || r.result === 'loss') ? ` &middot; ${sgn(+r.units)}u` : ''}</div>` : '';
@@ -487,6 +506,7 @@ function alertCard(r) {
     ${res}
     ${r.link ? `<a class="al-open" href="${esc(r.link)}" target="_blank" rel="noopener">Open in ${esc(bookName)}</a>` : ''}
     <div class="al-hint">${linkHelp(r)}</div>
+    ${alsoAt(r)}
     <div class="al-mark">
       <button data-place="${r.id}" class="${r.placed ? 'on' : ''}">${r.placed ? '&#10003; I bet this' : 'I bet this'}</button>
       <input data-stake="${r.id}" type="number" inputmode="decimal" min="1" step="1" placeholder="$${ALERT_DOLLARS}" value="${r.stake != null ? esc(String(+r.stake)) : ''}" ${r.placed ? '' : 'disabled'} aria-label="Stake in dollars">
