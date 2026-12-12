@@ -509,7 +509,7 @@ function alertCard(r) {
     ${alsoAt(r)}
     <div class="al-mark">
       <button data-place="${r.id}" class="${r.placed ? 'on' : ''}">${r.placed ? '&#10003; I bet this' : 'I bet this'}</button>
-      <input data-stake="${r.id}" type="number" inputmode="decimal" min="1" step="1" placeholder="$${ALERT_DOLLARS}" value="${r.stake != null ? esc(String(+r.stake)) : ''}" ${r.placed ? '' : 'disabled'} aria-label="Stake in dollars">
+      <input data-stake="${r.id}" type="number" inputmode="decimal" enterkeyhint="done" min="1" step="1" placeholder="$${ALERT_DOLLARS}" value="${r.stake != null ? esc(String(+r.stake)) : ''}" ${r.placed ? '' : 'disabled'} aria-label="Stake in dollars">
     </div>
     <div class="al-saved" id="alsaved-${r.id}">${r.placed && r.placed_at ? 'Marked ' + etTime(r.placed_at) + ' ET' + (r.stake != null ? ' &middot; $' + esc(String(+r.stake)) : ' &middot; counted at $' + ALERT_DOLLARS) : ''}</div>
   </div>`;
@@ -541,6 +541,7 @@ async function renderAlerts() {
   shell('Bet alerts', 'NBA rebounds Unders &middot; since 12/7', body, `${since.length} alerts`, `Bet <b>${mine.length}</b>`);
   wireAlertMarks(!setupNote);
 }
+const _stakePending = new Set();   // STAKE_SAVE_1212: stake ids with a save waiting or running
 function wireAlertMarks(enabled) {
   const say = (id, t) => { const el = document.getElementById('alsaved-' + id); if (el) el.textContent = t; };
   app.querySelectorAll('[data-place]').forEach(b => {
@@ -563,13 +564,35 @@ function wireAlertMarks(enabled) {
   });
   app.querySelectorAll('[data-stake]').forEach(inp => {
     if (!enabled) { inp.disabled = true; return; }
-    inp.onchange = async () => {
-      const id = +inp.dataset.stake, v = inp.value.trim() === '' ? null : Math.round(+inp.value * 100) / 100;
-      if (v != null && !(v > 0 && v <= 100000)) { say(id, 'Enter a dollar amount'); return; }
+    // STAKE_SAVE_1212: iOS often never fires "change" on this box, so save on typing (0.8 s pause), blur and change,
+    // through one shared function that skips a value already saved and never runs two saves at once.
+    const id = +inp.dataset.stake;
+    let last = inp.value.trim(), timer = null, busy = false, again = false;
+    const settle = () => { if (!timer && !busy && !again) _stakePending.delete(id); };
+    const save = async () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (busy) { again = true; return; }
+      const raw = inp.value.trim();
+      if (raw === last) { settle(); return; }
+      const v = raw === '' ? null : Math.round(+raw * 100) / 100;
+      if (v != null && !(v > 0 && v <= 100000)) { say(id, 'Enter a dollar amount'); settle(); return; }
+      busy = true; _stakePending.add(id);
       say(id, 'Saving…');
-      const { data, error } = await sb.from('raya_push_log').update({ stake: v }).eq('id', id).select('stake');
-      say(id, error || !data || !data.length ? 'Not saved: ' + (error ? error.message : 'no access') : (v == null ? 'Saved · counted at $' + ALERT_DOLLARS : 'Saved · $' + v));
+      try {
+        const { data, error } = await sb.from('raya_push_log').update({ stake: v }).eq('id', id).select('stake');
+        const ok = !(error || !data || !data.length);
+        if (ok) last = raw;
+        say(id, !ok ? 'Not saved: ' + (error ? error.message : 'no access') : (v == null ? 'Saved · counted at $' + ALERT_DOLLARS : 'Saved · $' + v));
+      } catch (e) {
+        say(id, 'Not saved: ' + ((e && e.message) || e));
+      } finally {
+        busy = false;
+        if (again) { again = false; save(); } else settle();
+      }
     };
+    inp.oninput = () => { if (timer) clearTimeout(timer); _stakePending.add(id); timer = setTimeout(save, 800); };
+    inp.onblur = save;
+    inp.onchange = save;
   });
 }
 
@@ -665,6 +688,8 @@ let _lastFresh = Date.now();
 async function _resumeRefresh(force) {
   if (!force && document.visibilityState !== 'visible') return;
   if (!force && Date.now() - _lastFresh < 15000) return;
+  const ae = document.activeElement;   // STAKE_SAVE_1212: never redraw over a stake being typed or saved
+  if ((ae && ae.matches && ae.matches('[data-stake]')) || _stakePending.size) return;
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return;
   _lastFresh = Date.now();
