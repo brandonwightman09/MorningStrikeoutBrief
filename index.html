@@ -154,6 +154,22 @@
   details.al-day[open] summary{margin-bottom:10px}
   details.al-day .al-card{margin-bottom:10px}
   .al-h{font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:12px 2px 4px}
+  /* v9.7 (12/30): Parlays tab (PARLAYTAB_1230): paper tickets built from the alerts */
+  .pl-filt{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 6px}
+  .pl-filt button{flex:1 1 auto;background:transparent;border:1px solid var(--line);border-radius:9px;padding:9px 10px;
+    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);cursor:pointer}
+  .pl-filt button.on{border-color:var(--acc-d);color:var(--acc)}
+  .pl-legs{margin-top:12px;border-top:1px solid var(--line)}
+  .pl-leg{padding:11px 0 12px;border-bottom:1px solid var(--line)}
+  .pl-leg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .pl-leg-name{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:22px;line-height:1.05;text-transform:uppercase;min-width:0}
+  .pl-leg-px{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:20px;color:var(--acc);white-space:nowrap}
+  .pl-leg-bet{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:19px;color:var(--under);text-transform:uppercase;margin-top:3px}
+  .pl-leg .al-meta{font-size:14px}
+  .pl-leg .al-res{font-size:16px;margin-top:5px}
+  .pl-leg-open{display:block;margin-top:9px;text-align:center;border:2px solid var(--acc-d);border-radius:11px;padding:11px 8px;color:var(--acc);
+    font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:18px;letter-spacing:.05em;text-transform:uppercase;text-decoration:none}
+  .pl-tag{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
   .loading{text-align:center;padding:60px 20px;color:var(--mute);font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 </style>
 </head>
@@ -245,7 +261,7 @@ let betsMode = 'night';   // 'night' | 'findings'
 let findMode = 'open';    // 'open' (new+watching) | 'applied' | 'rejected' | 'all'
 
 // Visible build stamp — bump on each deploy. Keep aligned with the service-worker cache name in sw.js.
-const BUILD = 'v9.5 / 2026-12-11';
+const BUILD = 'v9.7 / 2026-12-30';
 
 // Dollars per logged unit when a row's notes don't carry a "$" amount (Novig fills do: "$25.00 order …").
 // Novig trader logs stake in 5-dollar units ($25 order = 5.0u), so 5 is the live default.
@@ -365,8 +381,10 @@ function shell(metaTitle, metaSub, body, footL, footR) {
       <div class="bct-meta"><b>${metaTitle}</b><span>${metaSub}</span></div>
     </div>
     <div class="tabs">
-      ${isBrandon ? `<div class="tab ${topView==='alerts'?'on':''}" data-view="alerts" style="flex:1 1 calc(50% - 4px);font-size:17px;padding:12px">Bet alerts</div>` : ''}
-      <div class="tab ${topView==='bets'?'on':''}" data-view="bets" style="flex:1 1 ${isBrandon ? 'calc(50% - 4px);font-size:17px;padding:12px' : '100%'}">Bets</div>
+      ${isBrandon /* PARLAYTAB_1230: Brandon sees Bet alerts + Parlays; everyone else keeps Bets as the only tab */
+        ? `<div class="tab ${topView==='alerts'?'on':''}" data-view="alerts" style="flex:1 1 calc(50% - 4px);font-size:17px;padding:12px">Bet alerts</div>
+      <div class="tab ${topView==='parlays'?'on':''}" data-view="parlays" style="flex:1 1 calc(50% - 4px);font-size:17px;padding:12px">Parlays</div>`
+        : `<div class="tab ${topView==='bets'?'on':''}" data-view="bets" style="flex:1 1 100%">Bets</div>`}
     </div>
     ${topView === 'bets' ? `<div class="subtabs">
       <div class="subtab ${betsMode==='night'?'on':''}" data-bets="night" style="font-size:12px;padding:9px">Last Night</div>
@@ -454,20 +472,30 @@ function alTally(rows, useStake) {
   });
   return t;
 }
-function alBoardTile(title, t, note) {
+function alBoardTile(title, t, note, noun = 'alert') {
   const col = t.usd >= 0 ? 'var(--over)' : 'var(--under)';
   return `<div class="bct-tile"><div class="bct-tbk" style="margin-bottom:7px">${title}</div>
     <div class="al-big">${t.w}&ndash;${t.l}${t.p ? `<small style="font-size:14px;color:var(--mute)"> ${t.p}P</small>` : ''}</div>
     <div class="al-big" style="font-size:24px;margin-top:4px;color:${t.w + t.l ? col : 'var(--mute)'}">${t.w + t.l ? usd0(t.usd) : '--'}</div>
-    <div class="al-sub">${sgn(t.units)}u &middot; ${t.n} alert${t.n === 1 ? '' : 's'}${t.open ? ` &middot; ${t.open} open` : ''}<br>${note}</div></div>`;
+    <div class="al-sub">${sgn(t.units)}u &middot; ${t.n} ${noun}${t.n === 1 ? '' : 's'}${t.open ? ` &middot; ${t.open} open` : ''}<br>${note}</div></div>`;
 }
-function alSplitTable(title, keyFn, labelFn, all, mine) {
-  const keys = [...new Set(all.map(keyFn))];
+function alSplitTable(title, keyFn, labelFn, all, mine, allHdr = 'Every alert', fixedKeys = null) {
+  const keys = fixedKeys || [...new Set(all.map(keyFn))];
   if (!keys.length) return '';
   const cell = t => t.n ? `${t.w}&ndash;${t.l}${t.open ? `<span style="color:var(--faint)"> +${t.open}</span>` : ''} <b style="color:${t.usd >= 0 ? 'var(--over)' : 'var(--under)'}">${t.w + t.l ? usd0(t.usd) : ''}</b>` : '<span style="color:var(--faint)">&ndash;</span>';
-  const rows = keys.map(k => `<tr><td>${esc(labelFn(k))}</td><td>${cell(alTally(all.filter(r => keyFn(r) === k), false))}</td><td>${cell(alTally(mine.filter(r => keyFn(r) === k), true))}</td></tr>`).join('');
+  const rows = keys.map(k => `<tr><td style="white-space:normal">${esc(labelFn(k))}</td><td>${cell(alTally(all.filter(r => keyFn(r) === k), false))}</td><td>${cell(alTally(mine.filter(r => keyFn(r) === k), true))}</td></tr>`).join('');
   return `<div class="bct-tile" style="margin-bottom:10px"><div class="bct-tbk" style="margin-bottom:4px">${title}</div>
-    <table class="al-tbl"><tr><th></th><th>Every alert</th><th>I bet</th></tr>${rows}</table></div>`;
+    <table class="al-tbl"><tr><th></th><th>${allHdr}</th><th>I bet</th></tr>${rows}</table></div>`;
+}
+// PARLAYTAB_1230: read every row, past Supabase's 1,000-rows-per-request cap (pages of 1,000 until a short page).
+async function fetchAll(makeQuery) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await makeQuery().range(from, from + 999);
+    if (error) return { data: null, error };
+    out.push(...(data || []));
+    if (!data || data.length < 1000) return { data: out, error: null };
+  }
 }
 function linkHelp(r) {
   const k = r.link_kind || '';
@@ -515,10 +543,10 @@ function alertCard(r) {
   </div>`;
 }
 async function renderAlerts() {
-  let { data, error } = await sb.from('raya_push_alerts_v').select('*').order('sent_at', { ascending: false }).limit(3000);
+  let { data, error } = await fetchAll(() => sb.from('raya_push_alerts_v').select('*').order('sent_at', { ascending: false }).order('id', { ascending: false }));
   let setupNote = '';
   if (error) {   // database update not applied yet: fall back to the plain log, without grades or marks
-    const r2 = await sb.from('raya_push_log').select('id,sent_at,flag_id,player,line,book,price,link,link_kind,matchup,event_start,status').eq('status', 'sent').order('sent_at', { ascending: false }).limit(3000);
+    const r2 = await fetchAll(() => sb.from('raya_push_log').select('id,sent_at,flag_id,player,line,book,price,link,link_kind,matchup,event_start,status').eq('status', 'sent').order('sent_at', { ascending: false }).order('id', { ascending: false }));
     if (r2.error) return shell('Bet alerts', '', `<div class="bct-empty">Couldn't load alerts.<br>${esc(error.message)}</div>`, '', '');
     data = r2.data; setupNote = `<div class="wc-note">Marking bets and the scoreboard switch on once the database update (raya_push_log_1207.sql) is applied.</div>`;
   }
@@ -541,34 +569,40 @@ async function renderAlerts() {
   shell('Bet alerts', 'NBA rebounds Unders &middot; since 12/7', body, `${since.length} alerts`, `Bet <b>${mine.length}</b>`);
   wireAlertMarks(!setupNote);
 }
-const _stakePending = new Set();   // STAKE_SAVE_1212: stake ids with a save waiting or running
-function wireAlertMarks(enabled) {
-  const say = (id, t) => { const el = document.getElementById('alsaved-' + id); if (el) el.textContent = t; };
-  app.querySelectorAll('[data-place]').forEach(b => {
+const _stakePending = new Set();   // STAKE_SAVE_1212: stake boxes with a save waiting or running ('a<id>' alerts, 'p<id>' parlays)
+// PARLAYTAB_1230: one wiring for both tabs. cfg = {table, place, stake, saved, key}: alerts and parlays use different
+// data- attributes, saved-line ids, tables and pending keys, so an alert and a parlay with the same id never collide.
+const ALERT_MARKS = { table: 'raya_push_log', place: 'place', stake: 'stake', saved: 'alsaved-', key: 'a' };
+const PARLAY_MARKS = { table: 'raya_reb_parlays', place: 'pplace', stake: 'pstake', saved: 'plsaved-', key: 'p' };
+function wireAlertMarks(enabled) { wireMarks(enabled, ALERT_MARKS); }
+function wireMarks(enabled, cfg) {
+  const say = (id, t) => { const el = document.getElementById(cfg.saved + id); if (el) el.textContent = t; };
+  app.querySelectorAll(`[data-${cfg.place}]`).forEach(b => {
     if (!enabled) { b.disabled = true; return; }
     b.onclick = async () => {
-      const id = +b.dataset.place, on = !b.classList.contains('on');
-      const inp = app.querySelector(`[data-stake="${id}"]`);
+      const id = +b.getAttribute('data-' + cfg.place), on = !b.classList.contains('on');
+      const inp = app.querySelector(`[data-${cfg.stake}="${id}"]`);
       b.classList.toggle('on', on); b.innerHTML = on ? '&#10003; I bet this' : 'I bet this';
       b.closest('.al-card').classList.toggle('placed', on);
       if (inp) { inp.disabled = !on; if (!on) inp.value = ''; }
       say(id, 'Saving…');
-      const { data, error } = await sb.from('raya_push_log').update({ placed: on }).eq('id', id).select('placed,placed_at,stake');
+      const { data, error } = await sb.from(cfg.table).update({ placed: on }).eq('id', id).select('placed,placed_at,stake');
       if (error || !data || !data.length) {
         b.classList.toggle('on', !on); b.innerHTML = !on ? '&#10003; I bet this' : 'I bet this';
         b.closest('.al-card').classList.toggle('placed', !on); if (inp) inp.disabled = on;
         say(id, 'Not saved: ' + (error ? error.message : 'no access')); return;
       }
+      if (cfg.onSaved) cfg.onSaved(id, data[0]);
       say(id, data[0].placed ? 'Saved · marked ' + etTime(data[0].placed_at) + ' ET · counted at $' + ALERT_DOLLARS + ' unless you enter a stake' : 'Saved · not bet');
     };
   });
-  app.querySelectorAll('[data-stake]').forEach(inp => {
+  app.querySelectorAll(`[data-${cfg.stake}]`).forEach(inp => {
     if (!enabled) { inp.disabled = true; return; }
     // STAKE_SAVE_1212: iOS often never fires "change" on this box, so save on typing (0.8 s pause), blur and change,
     // through one shared function that skips a value already saved and never runs two saves at once.
-    const id = +inp.dataset.stake;
+    const id = +inp.getAttribute('data-' + cfg.stake), pk = cfg.key + id;
     let last = inp.value.trim(), timer = null, busy = false, again = false;
-    const settle = () => { if (!timer && !busy && !again) _stakePending.delete(id); };
+    const settle = () => { if (!timer && !busy && !again) _stakePending.delete(pk); };
     const save = async () => {
       if (timer) { clearTimeout(timer); timer = null; }
       if (busy) { again = true; return; }
@@ -576,12 +610,12 @@ function wireAlertMarks(enabled) {
       if (raw === last) { settle(); return; }
       const v = raw === '' ? null : Math.round(+raw * 100) / 100;
       if (v != null && !(v > 0 && v <= 100000)) { say(id, 'Enter a dollar amount'); settle(); return; }
-      busy = true; _stakePending.add(id);
+      busy = true; _stakePending.add(pk);
       say(id, 'Saving…');
       try {
-        const { data, error } = await sb.from('raya_push_log').update({ stake: v }).eq('id', id).select('stake');
+        const { data, error } = await sb.from(cfg.table).update({ stake: v }).eq('id', id).select('stake');
         const ok = !(error || !data || !data.length);
-        if (ok) last = raw;
+        if (ok) { last = raw; if (cfg.onSaved) cfg.onSaved(id, data[0]); }
         say(id, !ok ? 'Not saved: ' + (error ? error.message : 'no access') : (v == null ? 'Saved · counted at $' + ALERT_DOLLARS : 'Saved · $' + v));
       } catch (e) {
         say(id, 'Not saved: ' + ((e && e.message) || e));
@@ -590,18 +624,93 @@ function wireAlertMarks(enabled) {
         if (again) { again = false; save(); } else settle();
       }
     };
-    inp.oninput = () => { if (timer) clearTimeout(timer); _stakePending.add(id); timer = setTimeout(save, 800); };
+    inp.oninput = () => { if (timer) clearTimeout(timer); _stakePending.add(pk); timer = setTimeout(save, 800); };
     inp.onblur = save;
     inp.onchange = save;
   });
+}
+
+// ── v9.7 (12/30) PARLAYTAB_1230: "Parlays" tab. PAPER tickets built by tools/raya_reb_parlay_build.py from the alerts he
+// really got (table raya_reb_parlays; view raya_reb_parlays_v grades each leg live from edge_flags, drops void legs and
+// recalculates the odds). Nothing here places a bet. "I bet this" + stake save to raya_reb_parlays.placed / stake.
+const PL_TRACKS = ['dk2_picked', 'dk2_all', 'dk3_picked', 'mgm2_picked'];
+const PL_LBL = { dk2_picked: 'DraftKings 2-leg, picked', dk2_all: 'DraftKings 2-leg, every alert', dk3_picked: 'DraftKings 3-leg, picked', mgm2_picked: 'BetMGM 2-leg, picked' };
+const PL_BTN = [['dk2_picked', 'Picked 2-leg DK'], ['all', 'All'], ['dk2_all', 'Every alert 2-leg DK'], ['dk3_picked', 'Picked 3-leg DK'], ['mgm2_picked', 'Picked 2-leg BetMGM']];
+const PL_SHOW_REPLAY = /[?&]replay=1(&|$)/.test(location.search);   // test/replay rows stay hidden unless the page is opened with ?replay=1
+let plFilter = 'dk2_picked';
+let plCache = null;
+PARLAY_MARKS.onSaved = (id, patch) => { const r = (plCache || []).find(x => x.id === id); if (r) Object.assign(r, patch); };
+const plWin = (price, stake) => (price > 0 ? stake * price / 100 : stake * 100 / -price);
+const plDay = r => r.day_et || etDay(r.built_at);
+function plLeg(g, i, book) {
+  const bookName = AL_BOOK[book] || book || '';
+  const rc = g.result === 'win' ? 'var(--over)' : g.result === 'loss' ? 'var(--under)' : 'var(--mute)';
+  return `<div class="pl-leg">
+    <div class="pl-leg-top"><div class="pl-leg-name">${esc(g.player)}</div><div class="pl-leg-px">${esc(fmtOdds(g.price))}</div></div>
+    <div class="pl-leg-bet">Under ${esc(lineNum(g))} rebounds</div>
+    <div class="al-meta">${esc(g.matchup || '')}${g.event_start ? ` &middot; tip ${etTime(g.event_start)} ET` : ''}${g.alert_price != null && +g.alert_price !== +g.price ? ` &middot; alert was ${esc(fmtOdds(g.alert_price))}` : ''}</div>
+    ${g.result ? `<div class="al-res" style="color:${rc}">${esc(String(g.result).toUpperCase())}${g.actual != null ? ` &middot; had ${esc(String(g.actual))} reb` : ''}</div>` : ''}
+    ${g.link ? `<a class="pl-leg-open" href="${esc(g.link)}" target="_blank" rel="noopener">Leg ${i + 1}: open in ${esc(bookName)}</a>` : ''}
+  </div>`;
+}
+function parlayCard(r) {
+  const bookName = AL_BOOK[r.book] || r.book || '';
+  const legs = Array.isArray(r.legs) ? r.legs : [];
+  const n = legs.length || r.n_legs || 0;
+  const voids = legs.filter(g => g.result === 'void' || g.result === 'push').length;
+  const rc = r.result === 'win' ? 'var(--over)' : r.result === 'loss' ? 'var(--under)' : 'var(--mute)';
+  const res = r.result ? `<div class="al-res" style="color:${rc}">${esc(String(r.result).toUpperCase())}${r.units != null && (r.result === 'win' || r.result === 'loss') ? ` &middot; ${sgn(+r.units)}u` : ''}${voids && r.result !== 'void' ? ` &middot; ${voids} leg void, odds recalculated` : ''}</div>` : '';
+  const win = r.price != null ? plWin(+r.price, ALERT_DOLLARS) : null;
+  return `<div class="al-card ${r.placed ? 'placed' : ''}" data-parlay="${r.id}">
+    <div class="al-top"><div class="al-player" style="font-size:24px">${esc(PL_LBL[r.track] || r.track)}${r.replay ? '<span class="pl-tag">test</span>' : ''}</div><div class="al-ago">${ago(r.built_at)}</div></div>
+    <div class="al-book">${esc(bookName)} &middot; ${n}-leg parlay<b>${esc(fmtOdds(r.price))}</b></div>
+    <div class="al-meta">${win != null ? `$${ALERT_DOLLARS} pays $${(ALERT_DOLLARS + win).toFixed(2)} ($${win.toFixed(2)} profit) &middot; ` : ''}built ${etTime(r.built_at)} &middot; first tip ${r.first_tip ? etTime(r.first_tip) + ' ET' : '?'}</div>
+    ${res}
+    <div class="pl-legs">${legs.map((g, i) => plLeg(g, i, r.book)).join('')}</div>
+    <div class="al-hint">Each button opens one leg. Add ${n === 2 ? 'both legs' : `all ${n} legs`} to the bet slip as one parlay, then check the odds before you bet (paper price ${esc(fmtOdds(r.price))}).</div>
+    <div class="al-mark">
+      <button data-pplace="${r.id}" class="${r.placed ? 'on' : ''}">${r.placed ? '&#10003; I bet this' : 'I bet this'}</button>
+      <input data-pstake="${r.id}" type="number" inputmode="decimal" enterkeyhint="done" min="1" step="1" placeholder="$${ALERT_DOLLARS}" value="${r.stake != null ? esc(String(+r.stake)) : ''}" ${r.placed ? '' : 'disabled'} aria-label="Stake in dollars">
+    </div>
+    <div class="al-saved" id="plsaved-${r.id}">${r.placed && r.placed_at ? 'Marked ' + etTime(r.placed_at) + ' ET' + (r.stake != null ? ' &middot; $' + esc(String(+r.stake)) : ' &middot; counted at $' + ALERT_DOLLARS) : ''}</div>
+  </div>`;
+}
+async function renderParlays(useCache) {
+  if (!useCache || !plCache) {
+    const { data, error } = await fetchAll(() => sb.from('raya_reb_parlays_v').select('*').order('built_at', { ascending: false }).order('id', { ascending: false }));
+    if (error) return shell('Parlays', '', `<div class="bct-empty">Couldn't load parlays.<br>${esc(error.message)}</div>`, '', '');
+    plCache = (data || []).filter(r => PL_SHOW_REPLAY || !r.replay);
+  }
+  const all = plCache, mine = all.filter(r => r.placed);
+  const today = etDay(new Date());
+  let body = `<div class="al-board">${alBoardTile('Every parlay (paper)', alTally(all, false), `as if $${ALERT_DOLLARS} each at the built price`, 'ticket')}${alBoardTile('Ones I bet', alTally(mine, true), `your stake, else $${ALERT_DOLLARS}`, 'ticket')}</div>`;
+  body += `<div class="wc-note">Paper only: nothing is bet for you. <b style="color:var(--ink)">Picked</b> = all 3 checks: price +100 or shorter, Under line 3.5 or higher, and the line is no more than half a rebound below his average over his last 10 games. "Every alert" uses no checks. The same players can be on more than one type; the boxes above count each ticket as its own paper bet.</div>`;
+  body += alSplitTable('By type', r => r.track, k => PL_LBL[k] || k, all, mine, 'Every parlay', PL_TRACKS);
+  body += alSplitTable('By day', plDay, k => dayLabel(k), all, mine, 'Every parlay');
+  body += `<div class="pl-filt">${PL_BTN.map(([k, lbl]) => `<button data-pfilt="${k}" class="${plFilter === k ? 'on' : ''}">${lbl}</button>`).join('')}</div>`;
+  const shown = plFilter === 'all' ? all : all.filter(r => r.track === plFilter);
+  const todays = shown.filter(r => plDay(r) === today);
+  body += `<div class="al-h">Today &middot; ${dayLabel(today)} &middot; ${todays.length} ticket${todays.length === 1 ? '' : 's'}</div>`;
+  body += todays.length ? todays.map(parlayCard).join('') : '<div class="bct-empty" style="padding:18px">No parlays yet today. They build as alerts come in, noon to midnight ET.</div>';
+  const days = [...new Set(shown.filter(r => plDay(r) < today).map(plDay))].sort().reverse();
+  if (days.length) body += `<div class="al-h">Earlier</div>` + days.map(d => {
+    const rows = shown.filter(r => plDay(r) === d), t = alTally(rows, false);
+    return `<details class="al-day"><summary>${dayLabel(d)} &middot; ${rows.length} ticket${rows.length === 1 ? '' : 's'} &middot; ${t.w}&ndash;${t.l}${t.open ? ` (${t.open} open)` : ''}</summary>${rows.map(parlayCard).join('')}</details>`;
+  }).join('');
+  shell('Parlays', 'Paper &middot; built from your alerts', body, `${all.length} tickets`, `Bet <b>${mine.length}</b>`);
+  app.querySelectorAll('[data-pfilt]').forEach(b => b.onclick = () => { plFilter = b.dataset.pfilt; renderParlays(true); });
+  wireMarks(true, PARLAY_MARKS);
 }
 
 async function render() {
   app.innerHTML = `<div class="loading">Loading…</div>`;
   const { data: { session: _s } } = await sb.auth.getSession();
   isBrandon = !!(_s && PUSH_USERS.includes(_s.user.id));
-  if (topView === 'alerts' && isBrandon) return renderAlerts();
-  if (topView === 'alerts') topView = 'bets';
+  if (isBrandon) {   // PARLAYTAB_1230: his tabs are Bet alerts + Parlays; a saved 'bets' (or anything else) lands on Bet alerts
+    if (topView !== 'parlays') topView = 'alerts';
+    return topView === 'parlays' ? renderParlays() : renderAlerts();
+  }
+  topView = 'bets';   // everyone else: Bets is the only tab
   if (betsMode === 'night') {
     // Real money only: confirmed rows (Novig trader fills + anything Brandon confirmed by hand). Auto-logged push rows are unconfirmed and stay out.
     const { data, error } = await sb.from('raya_bets').select('*').eq('confirmed', true).neq('rule', 'test_button').order('placed_at', { ascending: false }).limit(1000);
@@ -689,7 +798,7 @@ async function _resumeRefresh(force) {
   if (!force && document.visibilityState !== 'visible') return;
   if (!force && Date.now() - _lastFresh < 15000) return;
   const ae = document.activeElement;   // STAKE_SAVE_1212: never redraw over a stake being typed or saved
-  if ((ae && ae.matches && ae.matches('[data-stake]')) || _stakePending.size) return;
+  if ((ae && ae.matches && ae.matches('[data-stake],[data-pstake]')) || _stakePending.size) return;
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return;
   _lastFresh = Date.now();

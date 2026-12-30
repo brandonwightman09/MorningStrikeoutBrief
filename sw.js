@@ -1,4 +1,4 @@
-const CACHE = 'raya-brief-v18';   // v9.5 (12/11): app renamed Raya Book (cache name kept as an id) (v16: one alert per bet)
+const CACHE = 'raya-brief-v19';   // v9.7 (12/30): Parlays tab (PARLAYTAB_1230) · v9.5 (12/11): app renamed Raya Book (cache name kept as an id) (v16: one alert per bet)
 
 self.addEventListener('install', () => self.skipWaiting());
 
